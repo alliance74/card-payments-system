@@ -1,0 +1,153 @@
+# RFID System Troubleshooting Guide
+
+## System Status ✓
+- ✓ Backend server running on port 3001
+- ✓ MQTT connection working (test.mosquitto.org)
+- ✓ Dashboard accessible at http://localhost:3001
+- ✓ Simulation working (card appears on dashboard)
+- ✗ ESP8266 not sending real card data
+
+## Problem: ESP8266 Not Scanning Cards
+
+### Step 1: Check Hardware Connections
+
+Verify MFRC522 is connected to ESP8266:
+
+```
+MFRC522 Pin  →  ESP8266 Pin  →  NodeMCU Pin
+─────────────────────────────────────────────
+SDA (SS)     →  GPIO 15      →  D8
+SCK          →  GPIO 14      →  D5
+MOSI         →  GPIO 13      →  D7
+MISO         →  GPIO 12      →  D6
+RST          →  GPIO 4       →  D2
+GND          →  GND          →  GND
+3.3V         →  3.3V         →  3.3V
+```
+
+**IMPORTANT:** 
+- Use 3.3V, NOT 5V (will damage the module)
+- Make sure all connections are secure
+- Check for loose wires
+
+### Step 2: Check if ESP8266 is Running
+
+1. Close any program using COM3 (Arduino IDE, Thonny, etc.)
+2. Run this command:
+   ```
+   python -m mpremote connect COM3 ls
+   ```
+3. You should see: boot.py, main.py, mfrc522.py, umqtt/
+
+### Step 3: Test RFID Reader
+
+1. Upload test script:
+   ```
+   python -m mpremote connect COM3 cp test_rfid.py :test_rfid.py
+   ```
+
+2. Run the test:
+   ```
+   python -m mpremote connect COM3 exec "import test_rfid"
+   ```
+
+3. Hold an RFID card near the reader
+4. You should see the card UID printed
+
+### Step 4: Check WiFi Connection
+
+The ESP8266 needs to connect to WiFi first. Check if:
+- WiFi SSID: "RCA" is available
+- Password: "@RcaNyabihu2023" is correct
+- ESP8266 is in range of the WiFi
+
+### Step 5: Monitor ESP8266 Output
+
+1. Connect to ESP8266 serial console:
+   ```
+   python -m mpremote connect COM3 repl
+   ```
+
+2. Press Ctrl+D to soft reset
+3. Watch for:
+   - "WiFi Connected: ..."
+   - "ESP Ready"
+   - Any error messages
+
+### Step 6: Run Main Program
+
+If test_rfid.py works, run the main program:
+
+1. In the REPL, type:
+   ```python
+   import main
+   ```
+
+2. Watch for:
+   - WiFi connection message
+   - "ESP Ready" message
+   - Any errors
+
+3. Scan a card and check if message appears
+
+### Step 7: Check MQTT Messages
+
+Run the MQTT monitor to see if ESP8266 is publishing:
+
+```
+python test_mqtt.py
+```
+
+Then scan a card. You should see messages appear.
+
+## Common Issues
+
+### Issue 1: "failed to access COM3"
+- Close Arduino IDE, Thonny, or any serial monitor
+- Unplug and replug the ESP8266
+- Try again
+
+### Issue 2: "Card not detected"
+- Check wiring (especially SDA and SCK)
+- Try a different RFID card
+- Move card closer (within 3cm)
+- Check if MFRC522 LED is on
+
+### Issue 3: "WiFi not connecting"
+- Verify WiFi credentials in main.py
+- Check if WiFi is 2.4GHz (ESP8266 doesn't support 5GHz)
+- Move ESP8266 closer to router
+
+### Issue 4: "MQTT not connecting"
+- Check internet connection
+- Try pinging test.mosquitto.org
+- Check if firewall is blocking port 1883
+
+## Quick Test Commands
+
+```bash
+# Check files on ESP8266
+python -m mpremote connect COM3 ls
+
+# View main.py content
+python -m mpremote connect COM3 cat main.py
+
+# Run test RFID
+python -m mpremote connect COM3 exec "import test_rfid"
+
+# Run main program
+python -m mpremote connect COM3 exec "import main"
+
+# Monitor MQTT messages
+python test_mqtt.py
+
+# Simulate card scan
+python simulate_card.py
+```
+
+## Need More Help?
+
+1. Take a photo of your wiring
+2. Copy any error messages you see
+3. Check if the MFRC522 module LED is lit
+4. Try the test_rfid.py script first before main.py
